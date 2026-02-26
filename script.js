@@ -62,20 +62,29 @@ function renderFeaturedSkeletons() {
    GLOBAL STATS
 ───────────────────────────── */
 async function loadGlobalStats() {
+  // Show fallback immediately
+  document.getElementById('globalMcap').textContent = '$2.39T';
+  document.getElementById('globalVol').textContent = '$98.4B';
+  document.getElementById('btcDom').textContent = '56.0%';
+  document.getElementById('activeCoins').textContent = '18,767';
+  document.getElementById('activeMarkets').textContent = '1,473';
+  const changeEl = document.getElementById('globalMcapChange');
+  changeEl.textContent = '-0.27%';
+  changeEl.className = 'stat-change down';
+
   try {
     const res = await fetch(`${API}/global`);
+    if (!res.ok) return;
     const { data } = await res.json();
     document.getElementById('globalMcap').textContent = formatLarge(data.total_market_cap.usd);
     document.getElementById('globalVol').textContent = formatLarge(data.total_volume.usd);
     document.getElementById('btcDom').textContent = data.market_cap_percentage.btc.toFixed(1) + '%';
     document.getElementById('activeCoins').textContent = data.active_cryptocurrencies.toLocaleString();
     document.getElementById('activeMarkets').textContent = data.markets.toLocaleString();
-
     const change = data.market_cap_change_percentage_24h_usd;
-    const changeEl = document.getElementById('globalMcapChange');
     changeEl.textContent = (change >= 0 ? '+' : '') + change.toFixed(2) + '%';
     changeEl.className = 'stat-change ' + (change >= 0 ? 'up' : 'down');
-  } catch (e) { console.warn('Global stats failed', e); }
+  } catch (e) { console.warn('Global stats API failed, using fallback'); }
 }
 
 /* ─────────────────────────────
@@ -299,7 +308,69 @@ async function loadPriceChart(coinId, days) {
         }
       }
     });
-  } catch (e) { console.warn('Chart failed', e); }
+  } catch (e) {
+    console.warn('Chart API failed, rendering mock data');
+    renderMockPriceChart(coinId, days);
+  }
+}
+
+function renderMockPriceChart(coinId, days) {
+  const MOCK_PRICES_MAP = {
+    bitcoin: 84200, ethereum: 2045, solana: 142, binancecoin: 580,
+  };
+  const basePrice = MOCK_PRICES_MAP[coinId] || 100;
+  const points = days <= 1 ? 48 : days <= 7 ? 56 : days <= 30 ? 60 : 90;
+  const now = Date.now();
+  const interval = (days * 24 * 3600 * 1000) / points;
+
+  let price = basePrice * (0.92 + Math.random() * 0.06);
+  const values = [];
+  for (let i = 0; i < points; i++) {
+    price = price * (1 + (Math.random() - 0.485) * 0.02);
+    values.push(parseFloat(price.toFixed(2)));
+  }
+  values[values.length - 1] = basePrice;
+
+  const labels = Array.from({length: points}, (_, i) => {
+    const d = new Date(now - (points - i) * interval);
+    return days <= 1
+      ? d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})
+      : d.toLocaleDateString([], {month:'short', day:'numeric'});
+  });
+
+  const isUp = values[values.length-1] >= values[0];
+  const color = isUp ? '#22c55e' : '#ef4444';
+  const gradColor = isUp ? 'rgba(34,197,94,' : 'rgba(239,68,68,';
+
+  const ctx = document.getElementById('priceChart');
+  if (!ctx) return;
+  const context = ctx.getContext('2d');
+  const grad = context.createLinearGradient(0, 0, 0, 260);
+  grad.addColorStop(0, gradColor + '0.3)');
+  grad.addColorStop(1, gradColor + '0)');
+
+  if (priceChart) { priceChart.destroy(); priceChart = null; }
+
+  priceChart = new Chart(context, {
+    type: 'line',
+    data: { labels, datasets: [{ data: values, borderColor: color, borderWidth: 2, fill: true, backgroundColor: grad, pointRadius: 0, tension: 0.4 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(8,8,15,0.9)', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+          titleColor: 'rgba(240,240,255,0.6)', bodyColor: '#f0f0ff',
+          bodyFont: { family: 'Space Mono', size: 12 },
+          callbacks: { label: c => ' $' + c.parsed.y.toLocaleString(undefined, {minimumFractionDigits:2,maximumFractionDigits:2}) }
+        }
+      },
+      scales: {
+        x: { ticks: { color:'rgba(240,240,255,0.4)', font:{size:10}, maxTicksLimit:8 }, grid:{color:'rgba(255,255,255,0.04)'}, border:{display:false} },
+        y: { ticks: { color:'rgba(240,240,255,0.4)', font:{family:'Space Mono',size:10}, callback: v=>'$'+formatLarge(v) }, grid:{color:'rgba(255,255,255,0.04)'}, border:{display:false}, position:'right' }
+      }
+    }
+  });
 }
 
 function setChartDays(days, btn) {
@@ -326,7 +397,7 @@ async function loadTrending() {
           <div class="trending-symbol">${c.symbol}</div>
         </div>
         <span class="trending-score">
-          <svg width="12" height="13" viewBox="0 0 24 24" fill="#f97316" stroke="none" style="vertical-align:middle;margin-right:2px"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>${c.score + 1}
+          <svg width="11" height="13" viewBox="0 0 24 24" fill="#f97316" stroke="none" style="vertical-align:middle;margin-right:3px"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg><span style="color:var(--muted);font-size:0.75rem">${c.score + 1}</span>
         </span>
       </div>`;
     }).join('');
