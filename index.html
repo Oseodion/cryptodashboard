@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CryptoVault — Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>"/>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+  <!-- BACKGROUND ORBS -->
+  <div class="bg-orbs">
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+  </div>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="nav-logo">
+      <span class="logo-mark">◈</span>
+      <span class="logo-name">CryptoVault</span>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard',this)">Dashboard</button>
+      <button class="nav-tab" data-tab="portfolio" onclick="switchTab('portfolio',this)">Portfolio</button>
+      <button class="nav-tab" data-tab="markets" onclick="switchTab('markets',this)">Markets</button>
+    </div>
+    <div class="nav-right">
+      <div class="search-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="search-icon-nav">
+          <path d="m20.87 20.17-5.59-5.59C16.35 13.35 17 11.75 17 10c0-3.87-3.13-7-7-7s-7 3.13-7 7 3.13 7 7 7c1.75 0 3.35-.65 4.58-1.71l5.59 5.59.7-.71zM10 16c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/>
+        </svg>
+        <input type="text" id="coinSearch" placeholder="Search coin..." oninput="searchCoins(this.value)"/>
+      </div>
+      <div class="live-dot"><span></span>Live</div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ── DASHBOARD TAB ── -->
+    <div id="tab-dashboard" class="tab-content active">
+
+      <!-- GLOBAL STATS BAR -->
+      <div class="stats-bar glass" id="statsBar">
+        <div class="stat-item">
+          <span class="stat-label">Market Cap</span>
+          <span class="stat-val" id="globalMcap">—</span>
+          <span class="stat-change" id="globalMcapChange">—</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-label">24h Volume</span>
+          <span class="stat-val" id="globalVol">—</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-label">BTC Dominance</span>
+          <span class="stat-val" id="btcDom">—</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-label">Active Coins</span>
+          <span class="stat-val" id="activeCoins">—</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+          <span class="stat-label">Markets</span>
+          <span class="stat-val" id="activeMarkets">—</span>
+        </div>
+      </div>
+
+      <!-- TOP ROW: FEATURED COINS -->
+      <div class="section-header">
+        <h2 class="section-title">Featured</h2>
+        <span class="section-sub">Top performing assets</span>
+      </div>
+      <div class="featured-grid" id="featuredGrid">
+        <!-- filled by JS -->
+      </div>
+
+      <!-- CHART + TRENDING -->
+      <div class="mid-grid">
+        <div class="glass chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title" id="chartCoinName">Bitcoin</div>
+              <div class="chart-price" id="chartCoinPrice">—</div>
+            </div>
+            <div class="chart-controls">
+              <button class="chart-btn active" onclick="setChartDays(1,this)">1D</button>
+              <button class="chart-btn" onclick="setChartDays(7,this)">7D</button>
+              <button class="chart-btn" onclick="setChartDays(30,this)">1M</button>
+              <button class="chart-btn" onclick="setChartDays(90,this)">3M</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="priceChart"></canvas>
+          </div>
+        </div>
+
+        <div class="glass trending-card">
+          <div class="trending-header">
+            <span class="fire">🔥</span> Trending
+          </div>
+          <div id="trendingList"></div>
+        </div>
+      </div>
+
+      <!-- MARKET TABLE -->
+      <div class="section-header">
+        <h2 class="section-title">All Markets</h2>
+        <div class="table-controls">
+          <select id="sortSelect" onchange="sortTable()" class="glass-select">
+            <option value="market_cap">Market Cap</option>
+            <option value="price_change">24h Change</option>
+            <option value="volume">Volume</option>
+          </select>
+        </div>
+      </div>
+      <div class="glass table-card">
+        <div class="table-wrap">
+          <table class="coin-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Coin</th>
+                <th>Price</th>
+                <th>24h %</th>
+                <th>7d %</th>
+                <th>Market Cap</th>
+                <th>Volume (24h)</th>
+                <th>7d Chart</th>
+              </tr>
+            </thead>
+            <tbody id="coinTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PORTFOLIO TAB ── -->
+    <div id="tab-portfolio" class="tab-content">
+      <div class="portfolio-grid">
+        <div class="glass portfolio-add-card">
+          <h3 class="portfolio-title">Add Holding</h3>
+          <div class="portfolio-form">
+            <input type="text" id="portfolioCoin" placeholder="Coin (e.g. bitcoin)" class="glass-input"/>
+            <input type="number" id="portfolioAmount" placeholder="Amount" class="glass-input"/>
+            <input type="number" id="portfolioBuyPrice" placeholder="Buy Price ($)" class="glass-input"/>
+            <button class="btn-add-holding" onclick="addHolding()">+ Add</button>
+          </div>
+        </div>
+        <div class="glass portfolio-summary-card">
+          <div class="port-stat">
+            <span class="port-stat-label">Total Value</span>
+            <span class="port-stat-val" id="portTotalVal">$0.00</span>
+          </div>
+          <div class="port-stat">
+            <span class="port-stat-label">Total Invested</span>
+            <span class="port-stat-val" id="portTotalInvested">$0.00</span>
+          </div>
+          <div class="port-stat">
+            <span class="port-stat-label">P&L</span>
+            <span class="port-stat-val" id="portPnl">$0.00</span>
+          </div>
+          <div class="port-stat">
+            <span class="port-stat-label">Return</span>
+            <span class="port-stat-val" id="portReturn">0.00%</span>
+          </div>
+        </div>
+      </div>
+      <div class="glass table-card" style="margin-top:20px">
+        <div class="table-wrap">
+          <table class="coin-table">
+            <thead>
+              <tr><th>Coin</th><th>Amount</th><th>Buy Price</th><th>Current Price</th><th>Value</th><th>P&L</th><th></th></tr>
+            </thead>
+            <tbody id="portfolioTableBody"><tr><td colspan="7" class="empty-row">No holdings yet. Add your first coin above.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── MARKETS TAB ── -->
+    <div id="tab-markets" class="tab-content">
+      <div class="section-header">
+        <h2 class="section-title">All Cryptocurrencies</h2>
+        <span class="section-sub" id="marketsCount">Loading...</span>
+      </div>
+      <div class="glass table-card">
+        <div class="table-wrap">
+          <table class="coin-table">
+            <thead>
+              <tr>
+                <th>#</th><th>Coin</th><th>Price</th><th>24h %</th><th>7d %</th><th>Market Cap</th><th>ATH</th><th>ATH Change</th>
+              </tr>
+            </thead>
+            <tbody id="marketsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- COIN MODAL -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+    <div class="modal glass" id="coinModal">
+      <button class="modal-close" onclick="closeCoinModal()">✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
