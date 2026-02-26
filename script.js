@@ -19,15 +19,43 @@ let sparklineCharts = {};
    INIT
 ───────────────────────────── */
 async function init() {
+  // Render skeleton/portfolio immediately
   renderPortfolioTable();
-  await Promise.all([
-    loadGlobalStats(),
-    loadFeaturedCoins(),
-    loadTopCoins(),
-    loadTrending(),
-  ]);
-  loadPriceChart('bitcoin', 1);
+  renderFeaturedSkeletons();
+
+  // Fire all requests in parallel — don't block on any of them
+  loadGlobalStats();
+  loadFeaturedCoins();
+  loadTopCoins();
+  loadTrending();
+
+  // Chart loads after a short delay to avoid rate limits
+  setTimeout(() => loadPriceChart('bitcoin', 1), 800);
   startAutoRefresh();
+}
+
+function renderFeaturedSkeletons() {
+  // Show mock data immediately while real data loads
+  const MOCK = [
+    { name:'Bitcoin', symbol:'BTC', price:84200, change:0.8, img:'https://assets.coingecko.com/coins/images/1/small/bitcoin.png' },
+    { name:'Ethereum', symbol:'ETH', price:2045, change:1.2, img:'https://assets.coingecko.com/coins/images/279/small/ethereum.png' },
+    { name:'Solana', symbol:'SOL', price:142, change:2.1, img:'https://assets.coingecko.com/coins/images/4128/small/solana.png' },
+    { name:'BNB', symbol:'BNB', price:580, change:0.5, img:'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png' },
+  ];
+  const container = document.getElementById('featuredCoins');
+  if (!container) return;
+  container.innerHTML = MOCK.map(coin => `
+    <div class="featured-card" onclick="loadPriceChart('${coin.symbol.toLowerCase()}', 1)">
+      <div class="featured-header">
+        <img src="${coin.img}" class="featured-img" alt="${coin.name}" onerror="this.style.display='none'"/>
+        <div>
+          <div class="featured-name">${coin.name}</div>
+          <div class="featured-symbol">${coin.symbol}</div>
+        </div>
+      </div>
+      <div class="featured-price">$${coin.price.toLocaleString()}</div>
+      <div class="featured-change ${coin.change >= 0 ? 'up' : 'down'}">${coin.change >= 0 ? '+' : ''}${coin.change.toFixed(2)}%</div>
+    </div>`).join('');
 }
 
 /* ─────────────────────────────
@@ -297,7 +325,9 @@ async function loadTrending() {
           <div class="trending-name">${c.name}</div>
           <div class="trending-symbol">${c.symbol}</div>
         </div>
-        <span class="trending-score">🔥 ${c.score + 1}</span>
+        <span class="trending-score">
+          <svg width="12" height="13" viewBox="0 0 24 24" fill="#f97316" stroke="none" style="vertical-align:middle;margin-right:2px"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>${c.score + 1}
+        </span>
       </div>`;
     }).join('');
   } catch (e) { console.warn('Trending failed', e); }
