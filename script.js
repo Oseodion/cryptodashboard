@@ -300,7 +300,7 @@ async function loadPriceChart(coinId, days) {
             border: { display: false }
           },
           y: {
-            ticks: { color: 'rgba(240,240,255,0.4)', font: { family: 'Space Mono', size: 10 }, callback: v => '$' + formatLarge(v) },
+            ticks: { color: 'rgba(240,240,255,0.4)', font: { family: 'Space Mono', size: 10 }, callback: v => formatLarge(v) },
             grid: { color: 'rgba(255,255,255,0.04)' },
             border: { display: false },
             position: 'right'
@@ -367,7 +367,7 @@ function renderMockPriceChart(coinId, days) {
       },
       scales: {
         x: { ticks: { color:'rgba(240,240,255,0.4)', font:{size:10}, maxTicksLimit:8 }, grid:{color:'rgba(255,255,255,0.04)'}, border:{display:false} },
-        y: { ticks: { color:'rgba(240,240,255,0.4)', font:{family:'Space Mono',size:10}, callback: v=>'$'+formatLarge(v) }, grid:{color:'rgba(255,255,255,0.04)'}, border:{display:false}, position:'right' }
+        y: { ticks: { color:'rgba(240,240,255,0.4)', font:{family:'Space Mono',size:10}, callback: v=> formatLarge(v) }, grid:{color:'rgba(255,255,255,0.04)'}, border:{display:false}, position:'right' }
       }
     }
   });
